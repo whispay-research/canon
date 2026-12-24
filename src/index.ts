@@ -16,11 +16,15 @@ export async function connect(url = RPC): Promise<PublicClient> {
 
 export type Options = { rpc?: string; /** The name that the proof must have. */ reader?: string; /** Blocks that must include or follow the payment. */ minConfirmations?: number };
 
+/** Checks the signature and the reader with no network. It does not show that the payment is on the chain. `verify` gives the parts. */
+export function checkSignature(text: string, reader?: string) {
+  const proof = verify(text);
+  if (reader !== undefined && proof.reader !== reader) throw new Error(`This proof is for ${JSON.stringify(proof.reader)}, not for ${JSON.stringify(reader)}.`);
+  return proof;
+}
 /** Checks the signature first, then the payment on the chain. Throws when one of them is wrong. */
 export async function checkProof(text: string, o: Options = {}): Promise<Result> {
-  const proof = verify(text);
-  if (o.reader !== undefined && proof.reader !== o.reader) throw new Error(`This proof is for ${JSON.stringify(proof.reader)}, not for ${JSON.stringify(o.reader)}.`);
-  const client = await connect(o.rpc);
+  const proof = checkSignature(text, o.reader), client = await connect(o.rpc);
   const [tx, receipt] = await Promise.all([client.getTransaction({ hash: proof.tx }), client.getTransactionReceipt({ hash: proof.tx })]);
   const paid = matchProof(proof, tx, receipt), [block, head] = await Promise.all([client.getBlock({ blockNumber: receipt.blockNumber }), client.getBlockNumber({ cacheTime: 0 })]);
   const confirmations = Number(head - receipt.blockNumber) + 1;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync, spawn } from "node:child_process";
 import { test } from "node:test";
 import { newSeed, keys, prove, unseal } from "whispay-nocturne";
-import { checkAll, checkProof } from "../src/index.ts";
+import { checkAll, checkProof, checkSignature } from "../src/index.ts";
 import { node } from "./node.ts";
 import { me, payment, TX } from "./payment.ts";
 
@@ -52,4 +52,10 @@ test("two proofs of one payment count one time, and one bad proof does not hide 
     const r = await checkAll([proofOf(x.p), again, "{}"], { rpc: n.url });
     assert.equal(r.valid.length, 1); assert.deepEqual(r.repeated, [1]); assert.deepEqual(r.totals, { ETH: "0.01" }); assert.equal(r.failed[0].index, 2);
   } finally { n.close(); }
+});
+test("the offline check needs no node and does not claim a payment", () => {
+  const x = payment(), good = proofOf(x.p), run = (input: string, ...more: string[]) => spawnSync(process.execPath, ["src/cli.ts", "-", "--offline", ...more], { input, encoding: "utf8" });
+  assert.equal(checkSignature(good, "Auditor").note.amount, "0.01"); assert.throws(() => checkSignature(good, "Bank"));
+  const r = run(good); assert.equal(r.status, 0); assert.match(r.stdout, /did not check the chain/);
+  assert.equal(run(good.replace("Lunch", "Bribe")).status, 1); assert.equal(run(good, "--rpc", "http://127.0.0.1:1").status, 1);
 });

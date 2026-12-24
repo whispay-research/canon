@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.0
+
+Adds `--offline` and `checkSignature`. They check the signature with no network and say that the chain was not checked.
+
 ## v0.4.0
 
 Checks many files in one command and shows the total for each asset. Two proofs of one payment count one time. The JSON output is now one object with `valid`, `repeated`, `failed` and `totals`.

@@ -12,7 +12,7 @@ The receiver of a private payment can make a proof for one reader. This tool che
 ## Command
 
 ```sh
-npx -y https://github.com/whispay-research/canon/releases/download/v0.4.0/whispay-canon-0.4.0.tgz proof.json
+npx -y https://github.com/whispay-research/canon/releases/download/v0.5.0/whispay-canon-0.5.0.tgz proof.json
 ```
 
 ```
@@ -28,13 +28,14 @@ Made for   "Auditor"
 - `--rpc <url>` uses your own node. The default is a public node.
 - `--reader <name>` fails when the proof is for a different reader. Use your own name, so that a person cannot give you a proof that was made for another reader.
 - `--min-confirmations <n>` fails when fewer blocks include or follow the payment.
+- `--offline` checks the signature only. It does not show that the payment is on the chain.
 - `--json` prints JSON.
 - The exit code is 0 when all proofs are valid. It is 1 for all other results.
 
 ## Library
 
 ```sh
-npm install https://github.com/whispay-research/canon/releases/download/v0.4.0/whispay-canon-0.4.0.tgz
+npm install https://github.com/whispay-research/canon/releases/download/v0.5.0/whispay-canon-0.5.0.tgz
 ```
 
 ```ts
