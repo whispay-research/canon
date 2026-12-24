@@ -12,9 +12,13 @@ export async function connect(url = RPC): Promise<PublicClient> {
   return client;
 }
 
+export type Options = { rpc?: string; /** The name that the proof must have. */ reader?: string };
+
 /** Checks the signature first, then the payment on the chain. Throws when one of them is wrong. */
-export async function checkProof(text: string, url = RPC): Promise<Result> {
-  const proof = verify(text), client = await connect(url);
+export async function checkProof(text: string, o: Options = {}): Promise<Result> {
+  const proof = verify(text);
+  if (o.reader !== undefined && proof.reader !== o.reader) throw new Error(`This proof is for ${JSON.stringify(proof.reader)}, not for ${JSON.stringify(o.reader)}.`);
+  const client = await connect(o.rpc);
   const [tx, receipt] = await Promise.all([client.getTransaction({ hash: proof.tx }), client.getTransactionReceipt({ hash: proof.tx })]);
   const paid = matchProof(proof, tx, receipt);
   // The amount comes from the chain. The note holds only what the sender wrote.

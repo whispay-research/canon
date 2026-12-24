@@ -10,19 +10,19 @@ const proofOf = (p: ReturnType<typeof payment>["p"], k = me) => JSON.stringify(p
 
 test("a real proof is valid and shows the amount from the chain", async () => {
   const x = payment(), n = await node(x.answers);
-  try { const r = await checkProof(proofOf(x.p), n.url); assert.equal(r.amount, "0.01"); assert.equal(r.memo, "Lunch"); assert.equal(r.reader, "Auditor"); assert.equal(r.paidTo, x.p.stealth); } finally { n.close(); }
+  try { const r = await checkProof(proofOf(x.p), { rpc: n.url }); assert.equal(r.amount, "0.01"); assert.equal(r.memo, "Lunch"); assert.equal(r.reader, "Auditor"); assert.equal(r.paidTo, x.p.stealth); } finally { n.close(); }
 });
 test("a changed proof fails before the node gets a request", async () => {
   const x = payment(), n = await node(x.answers), good = JSON.parse(proofOf(x.p));
   try {
-    for (const bad of [{ ...good, reader: "Eve" }, { ...good, note: { ...good.note, amount: "9" } }, { ...good, at: 1 }, { ...good, tx: `0x${"cd".repeat(32)}` }]) await assert.rejects(checkProof(JSON.stringify(bad), n.url), /signature/);
-    await assert.rejects(checkProof("{}", n.url), /not a Whispay payment proof/);
+    for (const bad of [{ ...good, reader: "Eve" }, { ...good, note: { ...good.note, amount: "9" } }, { ...good, at: 1 }, { ...good, tx: `0x${"cd".repeat(32)}` }]) await assert.rejects(checkProof(JSON.stringify(bad), { rpc: n.url }), /signature/);
+    await assert.rejects(checkProof("{}", { rpc: n.url }), /not a Whispay payment proof/);
     assert.deepEqual(n.calls, []);
   } finally { n.close(); }
 });
 test("a signed proof fails when the chain does not agree", async () => {
   const other = keys(newSeed()), mine = payment(), low = payment(me.address, "0.01", "0.001"), theirs = payment(other.address);
-  const run = async (answers: Record<string, unknown>, proof: string, why: RegExp) => { const n = await node(answers); try { await assert.rejects(checkProof(proof, n.url), why); } finally { n.close(); } };
+  const run = async (answers: Record<string, unknown>, proof: string, why: RegExp) => { const n = await node(answers); try { await assert.rejects(checkProof(proof, { rpc: n.url }), why); } finally { n.close(); } };
   await run(theirs.answers, proofOf(mine.p), /does not contain the payment/);
   await run(low.answers, proofOf(low.p), /less than the amount/);
   await run({ ...mine.answers, eth_chainId: "0x1" }, proofOf(mine.p), /chain 1/);
@@ -33,4 +33,8 @@ test("the command returns 0 only for a valid proof", async () => {
   const run = (input: string) => new Promise<[number | null, string]>((f) => { const c = spawn(process.execPath, cli); let o = ""; c.stdout.on("data", (d) => (o += d)); c.on("close", (code) => f([code, o])); c.stdin.end(input); });
   try { const [code, out] = await run(proofOf(x.p)); assert.equal(code, 0); assert.equal(JSON.parse(out).amount, "0.01"); assert.equal((await run("{}"))[0], 1); } finally { n.close(); }
   assert.equal(spawnSync(process.execPath, ["src/cli.ts"]).status, 1);
+});
+test("a proof for a different reader fails", async () => {
+  const x = payment(), n = await node(x.answers);
+  try { assert.equal((await checkProof(proofOf(x.p), { rpc: n.url, reader: "Auditor" })).reader, "Auditor"); await assert.rejects(checkProof(proofOf(x.p), { rpc: n.url, reader: "Bank" }), /for "Auditor", not for "Bank"/); } finally { n.close(); }
 });
