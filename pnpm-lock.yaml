@@ -170,8 +170,8 @@ importers:
         specifier: 2.58.14
         version: 2.58.14(typescript@5.9.3)
       whispay-nocturne:
-        specifier: https://github.com/whispay-research/nocturne/releases/download/v0.1.0/whispay-nocturne-0.1.0.tgz
-        version: https://github.com/whispay-research/nocturne/releases/download/v0.1.0/whispay-nocturne-0.1.0.tgz(typescript@5.9.3)
+        specifier: https://github.com/whispay-research/nocturne/releases/download/v0.6.0/whispay-nocturne-0.6.0.tgz
+        version: https://github.com/whispay-research/nocturne/releases/download/v0.6.0/whispay-nocturne-0.6.0.tgz(typescript@5.9.3)
     devDependencies:
       '@types/node':
         specifier: 24.10.1
@@ -277,9 +277,9 @@ packages:
       typescript:
         optional: true
 
-  whispay-nocturne@https://github.com/whispay-research/nocturne/releases/download/v0.1.0/whispay-nocturne-0.1.0.tgz:
-    resolution: {integrity: sha512-3GrGOnvabHXkjJLMOj3vPJJ89l4octWKeRz5I6b+o7Bds9xVbQkJWJJpHgJ4hMY8fVjpkTripiYSy5e8QUELNQ==, tarball: https://github.com/whispay-research/nocturne/releases/download/v0.1.0/whispay-nocturne-0.1.0.tgz}
-    version: 0.1.0
+  whispay-nocturne@https://github.com/whispay-research/nocturne/releases/download/v0.6.0/whispay-nocturne-0.6.0.tgz:
+    resolution: {integrity: sha512-1Cm+nJFmJ7MXedamDybdLVOG/Fm6Q3Og8Xmhr4AgiTInSkWxo94Bd9KuRVu3ikl7qjXoJ5yXrgZsK+59199tGQ==, tarball: https://github.com/whispay-research/nocturne/releases/download/v0.6.0/whispay-nocturne-0.6.0.tgz}
+    version: 0.6.0
     engines: {node: '>=22.18'}
 
   ws@8.23.1:
@@ -388,7 +388,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  whispay-nocturne@https://github.com/whispay-research/nocturne/releases/download/v0.1.0/whispay-nocturne-0.1.0.tgz(typescript@5.9.3):
+  whispay-nocturne@https://github.com/whispay-research/nocturne/releases/download/v0.6.0/whispay-nocturne-0.6.0.tgz(typescript@5.9.3):
     dependencies:
       '@noble/ciphers': 2.5.0
       '@noble/curves': 2.5.2

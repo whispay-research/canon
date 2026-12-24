@@ -1,6 +1,6 @@
 {
   "name": "whispay-canon",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Check a Whispay payment proof against Robinhood Chain.",
   "license": "Apache-2.0",
   "type": "module",
@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "viem": "2.58.14",
-    "whispay-nocturne": "https://github.com/whispay-research/nocturne/releases/download/v0.1.0/whispay-nocturne-0.1.0.tgz"
+    "whispay-nocturne": "https://github.com/whispay-research/nocturne/releases/download/v0.6.0/whispay-nocturne-0.6.0.tgz"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

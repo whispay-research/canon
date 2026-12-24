@@ -46,3 +46,8 @@ export async function checkAll(texts: string[], o: Options = {}): Promise<Checke
   for (const [asset, n] of sum) out.totals[asset] = formatUnits(n, DECIMALS[asset]);
   return out;
 }
+
+// A spreadsheet runs a cell that starts with one of these characters. The memo comes from another person.
+const cell = (x: string | number) => { const s = String(x), safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
+/** One row for each payment, for a spreadsheet or an accounting tool. */
+export const toCsv = (list: Result[]) => [["paid_at", "amount", "asset", "memo", "paid_to", "tx", "reader"], ...list.map((r) => [r.paidAt, r.amount, r.asset, r.memo, r.paidTo, r.tx, r.reader])].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";

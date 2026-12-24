@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.0
+
+Adds `--csv` and `toCsv`. A memo cannot run a formula in a spreadsheet. Updates whispay-nocturne to v0.6.0.
+
 ## v0.5.0
 
 Adds `--offline` and `checkSignature`. They check the signature with no network and say that the chain was not checked.

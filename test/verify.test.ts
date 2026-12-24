@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync, spawn } from "node:child_process";
 import { test } from "node:test";
 import { newSeed, keys, prove, unseal } from "whispay-nocturne";
-import { checkAll, checkProof, checkSignature } from "../src/index.ts";
+import { checkAll, checkProof, checkSignature, toCsv, type Result } from "../src/index.ts";
 import { node } from "./node.ts";
 import { me, payment, TX } from "./payment.ts";
 
@@ -58,4 +58,9 @@ test("the offline check needs no node and does not claim a payment", () => {
   assert.equal(checkSignature(good, "Auditor").note.amount, "0.01"); assert.throws(() => checkSignature(good, "Bank"));
   const r = run(good); assert.equal(r.status, 0); assert.match(r.stdout, /did not check the chain/);
   assert.equal(run(good.replace("Lunch", "Bribe")).status, 1); assert.equal(run(good, "--rpc", "http://127.0.0.1:1").status, 1);
+});
+test("a memo cannot run a formula or break a row in the CSV", () => {
+  const r = { paidAt: "2026-09-21T14:13:20.000Z", amount: "0.01", asset: "ETH", paidTo: "0x1", tx: "0x2", reader: "A" } as unknown as Result;
+  const row = (memo: string) => toCsv([{ ...r, memo }]).split("\r\n")[1];
+  assert.ok(row('=HYPERLINK("x")').includes(`"'=HYPERLINK(""x"")"`)); assert.ok(row('a,"b"').includes('"a,""b"""')); assert.ok(row("Lunch").includes(",Lunch,"));
 });
