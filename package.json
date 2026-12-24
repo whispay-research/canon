@@ -1,0 +1,38 @@
+{
+  "name": "whispay-canon",
+  "version": "0.1.0",
+  "description": "Check a Whispay payment proof against Robinhood Chain.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "repository": "github:whispay-research/canon",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "whispay-canon": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "viem": "2.58.14",
+    "whispay-nocturne": "https://github.com/whispay-research/nocturne/releases/download/v0.1.0/whispay-nocturne-0.1.0.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

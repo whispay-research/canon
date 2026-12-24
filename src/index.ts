@@ -1,0 +1,22 @@
+import { createPublicClient, http, type Hex, type PublicClient } from "viem";
+import { CHAIN_ID, matchProof, paidAmount, verify, type Asset } from "whispay-nocturne";
+
+/** A public archive node. A pruned node does not have old transactions. */
+export const RPC = "https://robinhood.drpc.org";
+export type Result = { asset: Asset; amount: string; memo: string; reader: string; receiver: string; paidTo: Hex; tx: Hex; signedAt: string };
+
+export async function connect(url = RPC): Promise<PublicClient> {
+  const client = createPublicClient({ transport: http(url) });
+  const id = await client.getChainId();
+  if (id !== CHAIN_ID) throw new Error(`This node is on chain ${id}. Use a node of Robinhood Chain (${CHAIN_ID}).`);
+  return client;
+}
+
+/** Checks the signature first, then the payment on the chain. Throws when one of them is wrong. */
+export async function checkProof(text: string, url = RPC): Promise<Result> {
+  const proof = verify(text), client = await connect(url);
+  const [tx, receipt] = await Promise.all([client.getTransaction({ hash: proof.tx }), client.getTransactionReceipt({ hash: proof.tx })]);
+  const paid = matchProof(proof, tx, receipt);
+  // The amount comes from the chain. The note holds only what the sender wrote.
+  return { asset: proof.note.asset, amount: paidAmount(paid, proof.note.asset), memo: proof.note.memo, reader: proof.reader, receiver: proof.address, paidTo: paid.stealth, tx: proof.tx, signedAt: new Date(proof.at * 1000).toISOString() };
+}

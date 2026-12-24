@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+import { readFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+import { checkProof, RPC } from "./index.ts";
+
+const HELP = `Check a Whispay payment proof against Robinhood Chain.
+
+  whispay-canon <proof.json>     read the proof from a file
+  whispay-canon - < proof.json   read the proof from standard input
+
+  --rpc <url>   use your own node (default: ${RPC})
+  --json        print JSON
+
+Exit code: 0 = the proof is valid, 1 = the proof is not valid or the check failed.`;
+try {
+  const { values: o, positionals: [file] } = parseArgs({ allowPositionals: true, options: { rpc: { type: "string" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" } } });
+  if (o.help || !file) { console.log(HELP); process.exit(o.help ? 0 : 1); }
+  const r = await checkProof(readFileSync(file === "-" ? 0 : file, "utf8"), o.rpc);
+  if (o.json) console.log(JSON.stringify(r, null, 2));
+  // JSON.stringify keeps control characters of a hostile memo out of the terminal.
+  else console.log(`Valid. The chain shows this payment.\n\nAmount     ${r.amount} ${r.asset}\nMemo       ${JSON.stringify(r.memo)}\nMade for   ${JSON.stringify(r.reader)}\nPaid to    ${r.paidTo}\nTx         ${r.tx}\nSigned at  ${r.signedAt} (the signer wrote this time)\nReceiver   ${r.receiver.slice(0, 24)}…`);
+} catch (e) { console.error(`Not valid or not checked. ${(e as Error).message}`); process.exitCode = 1; }
