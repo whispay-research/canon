@@ -1,26 +1,44 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { checkProof, RPC } from "./index.ts";
+import { checkAll, RPC, type Result } from "./index.ts";
 
-const HELP = `Check a Whispay payment proof against Robinhood Chain.
+const HELP = `Check Whispay payment proofs against Robinhood Chain.
 
-  whispay-canon <proof.json>     read the proof from a file
-  whispay-canon - < proof.json   read the proof from standard input
+  whispay-canon <proof.json>...   read each proof from a file
+  whispay-canon - < proof.json    read one proof from standard input
 
   --rpc <url>              use your own node (default: ${RPC})
-  --reader <name>          fail when the proof is for a different reader
+  --reader <name>          fail when a proof is for a different reader
   --min-confirmations <n>  fail when fewer blocks include or follow the payment
   --json                   print JSON
 
-Exit code: 0 = the proof is valid, 1 = the proof is not valid or the check failed.`;
+Exit code: 0 = all proofs are valid, 1 = a proof is not valid or the check failed.`;
+// JSON.stringify keeps control characters of a hostile memo out of the terminal.
+const show = (r: Result) => `Valid. The chain shows this payment.
+
+Amount     ${r.amount} ${r.asset}
+Memo       ${JSON.stringify(r.memo)}
+Made for   ${JSON.stringify(r.reader)}
+Paid to    ${r.paidTo}
+Tx         ${r.tx}
+Paid at    ${r.paidAt} (block ${r.block}, ${r.confirmations} confirmations)
+Signed at  ${r.signedAt} (the signer wrote this time)
+Receiver   ${r.receiver.slice(0, 24)}…
+`;
 try {
-  const { values: o, positionals: [file] } = parseArgs({ allowPositionals: true, options: { rpc: { type: "string" }, reader: { type: "string" }, "min-confirmations": { type: "string" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" } } });
-  if (o.help || !file) { console.log(HELP); process.exit(o.help ? 0 : 1); }
+  const { values: o, positionals: files } = parseArgs({ allowPositionals: true, options: { rpc: { type: "string" }, reader: { type: "string" }, "min-confirmations": { type: "string" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" } } });
+  if (o.help || !files.length) { console.log(HELP); process.exit(o.help ? 0 : 1); }
   const min = o["min-confirmations"];
   if (min !== undefined && !/^[1-9]\d{0,8}$/.test(min)) throw new Error("--min-confirmations must be a whole number above zero.");
-  const r = await checkProof(readFileSync(file === "-" ? 0 : file, "utf8"), { rpc: o.rpc, reader: o.reader, minConfirmations: min ? Number(min) : undefined });
-  if (o.json) console.log(JSON.stringify(r, null, 2));
-  // JSON.stringify keeps control characters of a hostile memo out of the terminal.
-  else console.log(`Valid. The chain shows this payment.\n\nAmount     ${r.amount} ${r.asset}\nMemo       ${JSON.stringify(r.memo)}\nMade for   ${JSON.stringify(r.reader)}\nPaid to    ${r.paidTo}\nTx         ${r.tx}\nPaid at    ${r.paidAt} (block ${r.block}, ${r.confirmations} confirmations)\nSigned at  ${r.signedAt} (the signer wrote this time)\nReceiver   ${r.receiver.slice(0, 24)}…`);
-} catch (e) { console.error(`Not valid or not checked. ${(e as Error).message}`); process.exitCode = 1; }
+  const r = await checkAll(files.map((f) => readFileSync(f === "-" ? 0 : f, "utf8")), { rpc: o.rpc, reader: o.reader, minConfirmations: min ? Number(min) : undefined });
+  const failed = r.failed.map((f) => ({ file: files[f.index], error: f.error })), repeated = r.repeated.map((i) => files[i]);
+  if (o.json) console.log(JSON.stringify({ ...r, failed, repeated }, null, 2));
+  else {
+    for (const x of r.valid) console.log(show(x));
+    for (const f of repeated) console.log(`${f}: this payment is already in the list. The total counts it one time.\n`);
+    if (files.length > 1) console.log(`Total      ${Object.entries(r.totals).map(([a, n]) => `${n} ${a}`).join(", ") || "0"} in ${r.valid.length} payment${r.valid.length === 1 ? "" : "s"}`);
+    for (const f of failed) console.error(`${f.file}: not valid or not checked. ${f.error}`);
+  }
+  if (failed.length) process.exitCode = 1;
+} catch (e) { console.error((e as Error).message); process.exitCode = 1; }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync, spawn } from "node:child_process";
 import { test } from "node:test";
 import { newSeed, keys, prove, unseal } from "whispay-nocturne";
-import { checkProof } from "../src/index.ts";
+import { checkAll, checkProof } from "../src/index.ts";
 import { node } from "./node.ts";
 import { me, payment, TX } from "./payment.ts";
 
@@ -31,7 +31,7 @@ test("a signed proof fails when the chain does not agree", async () => {
 test("the command returns 0 only for a valid proof", async () => {
   const x = payment(), n = await node(x.answers), cli = ["src/cli.ts", "-", "--json", "--rpc", n.url];
   const run = (input: string) => new Promise<[number | null, string]>((f) => { const c = spawn(process.execPath, cli); let o = ""; c.stdout.on("data", (d) => (o += d)); c.on("close", (code) => f([code, o])); c.stdin.end(input); });
-  try { const [code, out] = await run(proofOf(x.p)); assert.equal(code, 0); assert.equal(JSON.parse(out).amount, "0.01"); assert.equal((await run("{}"))[0], 1); } finally { n.close(); }
+  try { const [code, out] = await run(proofOf(x.p)); assert.equal(code, 0); assert.equal(JSON.parse(out).valid[0].amount, "0.01"); assert.equal((await run("{}"))[0], 1); } finally { n.close(); }
   assert.equal(spawnSync(process.execPath, ["src/cli.ts"]).status, 1);
 });
 test("a proof for a different reader fails", async () => {
@@ -44,5 +44,12 @@ test("the time and the confirmations come from the chain", async () => {
     const r = await checkProof(proofOf(x.p), { rpc: n.url, minConfirmations: 5 });
     assert.equal(r.confirmations, 5); assert.equal(r.block, 1); assert.equal(r.paidAt, new Date(1_790_000_000_000).toISOString());
     await assert.rejects(checkProof(proofOf(x.p), { rpc: n.url, minConfirmations: 6 }), /has 5 confirmations/);
+  } finally { n.close(); }
+});
+test("two proofs of one payment count one time, and one bad proof does not hide the others", async () => {
+  const x = payment(), n = await node(x.answers), again = JSON.stringify(prove(me, unseal(me, x.p)!, TX, "Bank"));
+  try {
+    const r = await checkAll([proofOf(x.p), again, "{}"], { rpc: n.url });
+    assert.equal(r.valid.length, 1); assert.deepEqual(r.repeated, [1]); assert.deepEqual(r.totals, { ETH: "0.01" }); assert.equal(r.failed[0].index, 2);
   } finally { n.close(); }
 });

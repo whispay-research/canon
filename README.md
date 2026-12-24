@@ -12,7 +12,7 @@ The receiver of a private payment can make a proof for one reader. This tool che
 ## Command
 
 ```sh
-npx -y https://github.com/whispay-research/canon/releases/download/v0.3.0/whispay-canon-0.3.0.tgz proof.json
+npx -y https://github.com/whispay-research/canon/releases/download/v0.4.0/whispay-canon-0.4.0.tgz proof.json
 ```
 
 ```
@@ -23,24 +23,27 @@ Memo       "Lunch"
 Made for   "Auditor"
 ```
 
+- Add more files to check many proofs. The total counts each payment one time.
 - `-` reads the proof from standard input.
 - `--rpc <url>` uses your own node. The default is a public node.
 - `--reader <name>` fails when the proof is for a different reader. Use your own name, so that a person cannot give you a proof that was made for another reader.
 - `--min-confirmations <n>` fails when fewer blocks include or follow the payment.
 - `--json` prints JSON.
-- The exit code is 0 for a valid proof. It is 1 for all other results.
+- The exit code is 0 when all proofs are valid. It is 1 for all other results.
 
 ## Library
 
 ```sh
-npm install https://github.com/whispay-research/canon/releases/download/v0.3.0/whispay-canon-0.3.0.tgz
+npm install https://github.com/whispay-research/canon/releases/download/v0.4.0/whispay-canon-0.4.0.tgz
 ```
 
 ```ts
-import { checkProof } from "whispay-canon";
+import { checkAll, checkProof } from "whispay-canon";
 
 const payment = await checkProof(proofText, { reader: "Auditor" }); // throws when the proof is not valid
 payment.amount; // the amount on the chain
+
+await checkAll([a, b]); // { valid, repeated, failed, totals }
 ```
 
 ## Limits

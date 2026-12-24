@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.0
+
+Checks many files in one command and shows the total for each asset. Two proofs of one payment count one time. The JSON output is now one object with `valid`, `repeated`, `failed` and `totals`.
+
 ## v0.3.0
 
 Shows the block, its time and the number of confirmations. Adds `--min-confirmations`.

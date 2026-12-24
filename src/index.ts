@@ -1,9 +1,9 @@
-import { createPublicClient, http, type Hex, type PublicClient } from "viem";
-import { CHAIN_ID, matchProof, paidAmount, verify, type Asset } from "whispay-nocturne";
+import { createPublicClient, formatUnits, http, parseUnits, type Hex, type PublicClient } from "viem";
+import { CHAIN_ID, DECIMALS, matchProof, paidAmount, verify, type Asset } from "whispay-nocturne";
 
 /** A public archive node. A pruned node does not have old transactions. */
 export const RPC = "https://robinhood.drpc.org";
-export type Result = { asset: Asset; amount: string; memo: string; reader: string; receiver: string; paidTo: Hex; tx: Hex; signedAt: string; block: number; paidAt: string; confirmations: number };
+export type Result = { commitment: string; asset: Asset; amount: string; memo: string; reader: string; receiver: string; paidTo: Hex; tx: Hex; signedAt: string; block: number; paidAt: string; confirmations: number };
 
 const time = (seconds: number) => new Date(seconds * 1000).toISOString();
 
@@ -26,5 +26,19 @@ export async function checkProof(text: string, o: Options = {}): Promise<Result>
   const confirmations = Number(head - receipt.blockNumber) + 1;
   if (confirmations < (o.minConfirmations ?? 1)) throw new Error(`The payment has ${confirmations} confirmations. The check needs ${o.minConfirmations}.`);
   // The amount comes from the chain. The note holds only what the sender wrote.
-  return { asset: proof.note.asset, amount: paidAmount(paid, proof.note.asset), memo: proof.note.memo, reader: proof.reader, receiver: proof.address, paidTo: paid.stealth, tx: proof.tx, signedAt: time(proof.at), block: Number(receipt.blockNumber), paidAt: time(Number(block.timestamp)), confirmations };
+  return { commitment: proof.commitment, asset: proof.note.asset, amount: paidAmount(paid, proof.note.asset), memo: proof.note.memo, reader: proof.reader, receiver: proof.address, paidTo: paid.stealth, tx: proof.tx, signedAt: time(proof.at), block: Number(receipt.blockNumber), paidAt: time(Number(block.timestamp)), confirmations };
+}
+
+export type Checked = { valid: Result[]; repeated: number[]; failed: { index: number; error: string }[]; totals: Partial<Record<Asset, string>> };
+/** Checks many proofs. Two proofs of one payment count one time in the totals. */
+export async function checkAll(texts: string[], o: Options = {}): Promise<Checked> {
+  const out: Checked = { valid: [], repeated: [], failed: [], totals: {} }, seen = new Set<string>(), sum = new Map<Asset, bigint>();
+  // One at a time, because a public node limits the number of requests.
+  for (const [index, text] of texts.entries()) try {
+    const r = await checkProof(text, o);
+    if (seen.has(r.commitment)) { out.repeated.push(index); continue; }
+    seen.add(r.commitment); out.valid.push(r); sum.set(r.asset, (sum.get(r.asset) ?? 0n) + parseUnits(r.amount, DECIMALS[r.asset]));
+  } catch (e) { out.failed.push({ index, error: (e as Error).message }); }
+  for (const [asset, n] of sum) out.totals[asset] = formatUnits(n, DECIMALS[asset]);
+  return out;
 }
