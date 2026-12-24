@@ -38,3 +38,11 @@ test("a proof for a different reader fails", async () => {
   const x = payment(), n = await node(x.answers);
   try { assert.equal((await checkProof(proofOf(x.p), { rpc: n.url, reader: "Auditor" })).reader, "Auditor"); await assert.rejects(checkProof(proofOf(x.p), { rpc: n.url, reader: "Bank" }), /for "Auditor", not for "Bank"/); } finally { n.close(); }
 });
+test("the time and the confirmations come from the chain", async () => {
+  const x = payment(), n = await node(x.answers);
+  try {
+    const r = await checkProof(proofOf(x.p), { rpc: n.url, minConfirmations: 5 });
+    assert.equal(r.confirmations, 5); assert.equal(r.block, 1); assert.equal(r.paidAt, new Date(1_790_000_000_000).toISOString());
+    await assert.rejects(checkProof(proofOf(x.p), { rpc: n.url, minConfirmations: 6 }), /has 5 confirmations/);
+  } finally { n.close(); }
+});

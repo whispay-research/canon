@@ -1,6 +1,6 @@
 {
   "name": "whispay-canon",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Check a Whispay payment proof against Robinhood Chain.",
   "license": "Apache-2.0",
   "type": "module",
